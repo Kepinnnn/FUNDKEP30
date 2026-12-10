@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050811" />
+  <meta name="description" content="Monitor indeks FUNDAKEP30 — Fundamental Quality Equity Index secara real-time" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FUNDAKEP30" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="FUNDAKEP30 — Fundamental Quality Equity Index" />
+  <meta property="og:description" content="Monitor indeks saham FUNDAKEP30 real-time" />
+  <meta property="og:type" content="website" />
+
+  <title>FUNDAKEP30 — Fundamental Quality Equity Index</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96.png" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Chart.js annotation plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ═══════════════════════════════════════════════
+       APP SHELL
+  ════════════════════════════════════════════════ -->
+  <div id="app">
+
+    <!-- ── Desktop/Tablet Top Navbar ───────────────── -->
+    <header id="top-navbar" class="top-navbar" role="banner">
+      <div class="navbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="logo-icon">◈</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">FUNDAKEP30</span>
+          <span class="brand-sub">Fundamental Quality Equity Index</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" role="navigation" aria-label="Main navigation">
+        <span class="desktop-nav-pill" id="desktop-nav-pill" aria-hidden="true"></span>
+        <button class="nav-item active" data-page="dashboard" onclick="App.navigate('dashboard')">
+          <span class="nav-icon">◉</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="emiten" onclick="App.navigate('emiten')">
+          <span class="nav-icon">⊞</span>
+          <span>30 Emiten</span>
+        </button>
+        <button class="nav-item" data-page="historis" onclick="App.navigate('historis')">
+          <span class="nav-icon">◫</span>
+          <span>Data Historis</span>
+        </button>
+      </nav>
+
+      <div class="navbar-actions">
+        <div class="live-indicator" id="live-indicator" title="Status koneksi pasar">
+          <span class="live-dot" id="live-dot"></span>
+          <span class="live-label" id="live-label">CONNECTING…</span>
+        </div>
+        <div class="sync-time" id="sync-time-display">
+          <span class="sync-label">Last Synced:</span>
+          <span class="sync-value" id="sync-value">—</span>
+        </div>
+        <button class="btn-refresh" id="btn-refresh-main" onclick="App.manualRefresh()" title="Refresh data sekarang">
+          <span class="refresh-icon" id="refresh-icon">↻</span>
+          <span>Refresh Live</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Main Content Area ────────────────────────── -->
+    <main id="main-content" role="main">
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay" aria-live="polite">
+        <div class="loading-spinner">
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring delay-1"></div>
+          <div class="spinner-ring delay-2"></div>
+        </div>
+        <p class="loading-text">Memuat data FUNDAKEP30…</p>
+        <p class="loading-sub" id="loading-sub-text">Menghubungkan ke Google Sheets</p>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <span class="error-icon">⚠</span>
+        <span id="error-message">Gagal memuat data.</span>
+        <button onclick="App.manualRefresh()" class="btn-retry">Coba Lagi</button>
+        <button onclick="UI.dismissError()" class="btn-dismiss">✕</button>
+      </div>
+
+      <!-- Cache Banner -->
+      <div id="cache-banner" class="cache-banner hidden" role="status">
+        <span>⚡ Menampilkan data tersimpan (offline cache) — memuat data terbaru…</span>
+      </div>
+
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <!-- PAGE: DASHBOARD                                 -->
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <section id="page-dashboard" class="page active" aria-label="Dashboard">
+
+        <!-- Mobile page header -->
+        <div class="mobile-header-card">
+          <div class="mobile-page-header">
+            <div class="mobile-brand-wrap">
+              <h1 class="mobile-page-title">FUNDAKEP30</h1>
+              <p class="mobile-page-sub">Fundamental Quality Equity Index</p>
+            </div>
+            <div class="mobile-header-actions">
+              <div class="live-indicator mobile-live" id="mobile-live-indicator">
+                <span class="live-dot" id="mobile-live-dot"></span>
+                <span class="live-label" id="mobile-live-label">•••</span>
+              </div>
+              <button class="btn-refresh-mobile" id="btn-refresh-mobile" onclick="App.manualRefresh()" aria-label="Refresh data">↻</button>
+            </div>
+          </div>
+          <div class="mobile-sync-bar" id="mobile-sync-bar">
+            <div class="mobile-sync-row">
+              <span class="mobile-sync-status">Last Synced: <strong id="mobile-sync-value">—</strong></span>
+            </div>
+            <div class="mobile-sync-meta" id="mobile-inception-info">Inception: 02 Nov 2026 · Base = 100,00 · Equal-Weight</div>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid" id="kpi-grid">
+          <!-- Card 1: FUNDAKEP30 Index -->
+          <div class="kpi-card" id="kpi-fundakep">
+            <div class="kpi-label">
+              <span class="kpi-icon">◈</span>
+              FUNDAKEP30 Index
+            </div>
+            <div class="kpi-value" id="kpi-fdk-value">—</div>
+            <div class="kpi-change" id="kpi-fdk-change">
+              <span class="change-badge" id="kpi-fdk-badge">—</span>
+              <span class="change-label">cum. return</span>
+            </div>
+            <div class="kpi-sub" id="kpi-fdk-sub">sejak 02 Nov 2026</div>
+          </div>
+
+          <!-- Card 2: IHSG Benchmark -->
+          <div class="kpi-card" id="kpi-ihsg">
+            <div class="kpi-label">
+              <span class="kpi-icon">◎</span>
+              IHSG Benchmark (100)
+            </div>
+            <div class="kpi-value" id="kpi-ihsg-value">—</div>
+            <div class="kpi-change" id="kpi-ihsg-change">
+              <span class="change-badge" id="kpi-ihsg-badge">—</span>
+              <span class="change-label">cum. return</span>
+            </div>
+            <div class="kpi-sub" id="kpi-ihsg-sub">rebased dari 100</div>
+          </div>
+
+          <!-- Card 3: Net Alpha -->
+          <div class="kpi-card" id="kpi-alpha">
+            <div class="kpi-label">
+              <span class="kpi-icon">α</span>
+              Net Alpha vs. IHSG
+            </div>
+            <div class="kpi-value" id="kpi-alpha-value">—</div>
+            <div class="kpi-change" id="kpi-alpha-change">
+              <span class="change-badge alpha-badge" id="kpi-alpha-badge">—</span>
+              <span class="change-label">selisih %</span>
+            </div>
+            <div class="kpi-sub" id="kpi-alpha-sub">poin outperformance</div>
+          </div>
+
+          <!-- Card 4: Active Roster -->
+          <div class="kpi-card" id="kpi-roster">
+            <div class="kpi-label">
+              <span class="kpi-icon">⊞</span>
+              Active Roster & Win Rate
+            </div>
+            <div class="kpi-value" id="kpi-roster-value">— / 30</div>
+            <div class="kpi-change">
+              <span class="change-badge positive-badge" id="kpi-winrate-badge">—%</span>
+              <span class="change-label">Win Rate</span>
+            </div>
+            <div class="kpi-sub" id="kpi-roster-sub">emiten OUTPERFORM</div>
+          </div>
+        </div>
+
+        <!-- Chart Section -->
+        <div class="chart-card" id="chart-section">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Perbandingan Performa</h2>
+              <p class="chart-subtitle">FUNDAKEP30 vs IHSG 100 (Rebased)</p>
+            </div>
+            <div class="chart-controls">
+              <div class="range-buttons">
+                <button class="range-btn" data-range="5D" onclick="Charts.setRange('5D')">5D</button>
+                <button class="range-btn" data-range="1M" onclick="Charts.setRange('1M')">1M</button>
+                <button class="range-btn active" data-range="ALL" onclick="Charts.setRange('ALL')">ALL</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="main-chart" aria-label="Grafik perbandingan FUNDAKEP30 vs IHSG" role="img"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#10B981"></span>FUNDAKEP30</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#F59E0B"></span>IHSG 100</span>
+          </div>
+        </div>
+
+        <!-- Top/Bottom Performers -->
+        <div class="performers-section">
+          <div class="performers-col">
+            <div class="performers-header gainers-header">
+              <span class="ph-icon">↑</span>
+              <h3>Top 3 Gainers</h3>
+            </div>
+            <div class="performers-list" id="top-gainers">
+              <div class="performer-skeleton"></div>
+              <div class="performer-skeleton"></div>
+              <div class="performer-skeleton"></div>
+            </div>
+          </div>
+          <div class="performers-col">
+            <div class="performers-header laggards-header">
+              <span class="ph-icon">↓</span>
+              <h3>Top 3 Laggards</h3>
+            </div>
+            <div class="performers-list" id="top-laggards">
+              <div class="performer-skeleton"></div>
+              <div class="performer-skeleton"></div>
+              <div class="performer-skeleton"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Table -->
+        <div class="summary-card">
+          <div class="summary-header">
+            <h2 class="chart-title">Ringkasan Kinerja & Risiko</h2>
+          </div>
+          <div class="table-responsive">
+            <table class="summary-table" id="summary-table">
+              <thead>
+                <tr>
+                  <th>Metrik</th>
+                  <th class="text-right"><span class="col-accent-green">FUNDAKEP30</span></th>
+                  <th class="text-right"><span class="col-accent-gold">IHSG 100</span></th>
+                </tr>
+              </thead>
+              <tbody id="summary-table-body">
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+                <tr class="skeleton-row"><td colspan="3"><div class="skeleton-cell"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <!-- PAGE: 30 EMITEN                                 -->
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <section id="page-emiten" class="page" aria-label="30 Emiten Konstituen">
+
+        <div class="page-header-row">
+          <div>
+            <h1 class="page-title">30 Emiten</h1>
+            <p class="page-subtitle">Konstituen FUNDAKEP30 — Equal-Weight</p>
+          </div>
+          <button class="btn-view-toggle" id="view-toggle-btn" onclick="UI.toggleEmitenView()" title="Toggle tampilan tabel/kartu">
+            <span id="view-toggle-icon">⊟</span>
+            <span id="view-toggle-label">Tabel</span>
+          </button>
+        </div>
+
+        <!-- Controls -->
+        <div class="emiten-controls">
+          <div class="search-wrapper">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input type="search" id="emiten-search" placeholder="Cari ticker atau nama emiten…"
+              oninput="UI.onSearchInput()" aria-label="Cari emiten" />
+          </div>
+
+          <div class="filter-row">
+            <select id="emiten-sector-filter" onchange="UI.filterEmiten()" class="sector-select" aria-label="Filter sektor">
+              <option value="">Semua Sektor</option>
+            </select>
+            <div class="status-filter-group" role="group" aria-label="Filter status">
+              <button class="status-btn active" data-status="ALL" onclick="UI.setStatusFilter('ALL', this)">ALL</button>
+              <button class="status-btn outperform" data-status="OUTPERFORM" onclick="UI.setStatusFilter('OUTPERFORM', this)">OUTPERFORM</button>
+              <button class="status-btn underperform" data-status="UNDERPERFORM" onclick="UI.setStatusFilter('UNDERPERFORM', this)">UNDERPERFORM</button>
+            </div>
+            <select id="emiten-sort" onchange="UI.filterEmiten()" class="sort-select" aria-label="Urutan">
+              <option value="return-desc">Return ↓ Tertinggi</option>
+              <option value="return-asc">Return ↑ Terendah</option>
+              <option value="alpha">Abjad A–Z</option>
+              <option value="alpha-desc">Abjad Z–A</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PC Table View -->
+        <div id="emiten-table-view" class="emiten-view">
+          <div class="table-responsive emiten-table-wrap">
+            <table class="emiten-table" id="emiten-table">
+              <thead>
+                <tr>
+                  <th class="col-no">No</th>
+                  <th class="col-ticker">Ticker</th>
+                  <th class="col-name">Nama Emiten</th>
+                  <th class="col-sector">Sektor</th>
+                  <th class="col-price-init text-right">Harga Awal<br><small>02 Nov</small></th>
+                  <th class="col-price-now text-right">Harga Terkini</th>
+                  <th class="col-change text-right">Δ IDR</th>
+                  <th class="col-return text-right">Return %</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-spark">Tren</th>
+                </tr>
+              </thead>
+              <tbody id="emiten-table-body">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div id="emiten-card-view" class="emiten-view hidden">
+          <div id="emiten-cards-container" class="emiten-cards-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Footer Summary -->
+        <div class="emiten-footer" id="emiten-footer">
+          <div class="footer-stats">
+            <span class="footer-stat">
+              <span class="fs-label">Rata-rata Return:</span>
+              <span class="fs-value" id="avg-return-val">—</span>
+            </span>
+            <span class="footer-sep">|</span>
+            <span class="footer-stat">
+              <span class="fs-label">vs IHSG:</span>
+              <span class="fs-value" id="spread-val">—</span>
+            </span>
+            <span class="footer-sep">|</span>
+            <span class="footer-stat">
+              <span class="fs-label">Ditampilkan:</span>
+              <span class="fs-value" id="shown-count">0 emiten</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <!-- PAGE: DATA HISTORIS                             -->
+      <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+      <section id="page-historis" class="page" aria-label="Data Historis">
+
+        <div class="page-header-row">
+          <div>
+            <h1 class="page-title">Data Historis</h1>
+            <p class="page-subtitle">Harga penutupan harian semua konstituen aktif</p>
+          </div>
+        </div>
+
+        <!-- Sector Donut Chart -->
+        <div class="donut-row">
+          <div class="donut-card">
+            <h3 class="donut-title">Alokasi Sektor</h3>
+            <div class="donut-wrapper">
+              <canvas id="sector-chart" aria-label="Alokasi sektor konstituen" role="img"></canvas>
+            </div>
+            <div class="donut-legend" id="sector-legend"></div>
+          </div>
+          <div class="historis-stats-card">
+            <h3 class="donut-title">Statistik Historis</h3>
+            <div id="historis-stats-grid" class="historis-stats-grid">
+              <div class="hs-item"><span class="hs-label">Trading Days</span><span class="hs-value" id="hs-trading-days">—</span></div>
+              <div class="hs-item"><span class="hs-label">Date Range</span><span class="hs-value" id="hs-date-range">—</span></div>
+              <div class="hs-item"><span class="hs-label">FDK30 High</span><span class="hs-value positive" id="hs-fdk-high">—</span></div>
+              <div class="hs-item"><span class="hs-label">FDK30 Low</span><span class="hs-value negative" id="hs-fdk-low">—</span></div>
+              <div class="hs-item"><span class="hs-label">IHSG High</span><span class="hs-value positive" id="hs-ihsg-high">—</span></div>
+              <div class="hs-item"><span class="hs-label">IHSG Low</span><span class="hs-value negative" id="hs-ihsg-low">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historis Filter Bar -->
+        <div class="historis-controls" id="historis-controls">
+          <div class="hc-select-group">
+            <label for="historis-ticker-select" class="hc-label">Tampilkan Data</label>
+            <select id="historis-ticker-select" class="historis-select" onchange="UI.onHistorisFilterChange()" aria-label="Pilih emiten data historis">
+              <option value="ALL">Semua Emiten (Matriks Penuh)</option>
+            </select>
+          </div>
+          <div class="hc-meta-pill" id="historis-ticker-meta">Memuat…</div>
+        </div>
+
+        <!-- Scrollable Matrix Table -->
+        <div class="historis-table-container" id="historis-table-container">
+          <div class="table-loading" id="historis-loading">
+            <div class="mini-spinner"></div>
+            <span>Memuat matriks data…</span>
+          </div>
+          <div class="historis-scroll-wrapper" id="historis-scroll-wrapper">
+            <table class="historis-table" id="historis-table">
+              <thead id="historis-thead"></thead>
+              <tbody id="historis-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ── Bottom Navigation Bar (Mobile Floating Liquid Glass) ── -->
+    <nav id="bottom-nav" class="bottom-nav" role="navigation" aria-label="Navigasi bawah" style="--active-idx: 0">
+      <span class="bn-glass-pill" id="bn-glass-pill" aria-hidden="true"></span>
+      <button class="bottom-nav-item active" data-page="dashboard" onclick="App.navigate('dashboard')" aria-label="Dashboard">
+        <span class="bn-icon">◉</span>
+        <span class="bn-label">Dashboard</span>
+      </button>
+      <button class="bottom-nav-item" data-page="emiten" onclick="App.navigate('emiten')" aria-label="30 Emiten">
+        <span class="bn-icon">⊞</span>
+        <span class="bn-label">Emiten</span>
+      </button>
+      <button class="bottom-nav-item" data-page="historis" onclick="App.navigate('historis')" aria-label="Data Historis">
+        <span class="bn-icon">◫</span>
+        <span class="bn-label">Historis</span>
+      </button>
+    </nav>
+
+  </div><!-- /#app -->
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
